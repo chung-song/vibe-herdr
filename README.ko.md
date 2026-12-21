@@ -69,7 +69,7 @@ Herdr 설정에 [단축키 두 개](examples/herdr-keybinding.toml)를 추가한
 - **고유명사:** [단어 목록](examples/glossary.txt)에 인식 힌트를 추가하세요.
 - **반복되는 오인식:** [명시적 교정](docs/configuration.md#explicit-corrections)을 저장하세요. 모델을 재학습하는 기능은 아닙니다.
 - **자동 받아쓰기:** [한국어 대화에 맞춘 자동 모드](docs/configuration.md#automatic-mode)를 설정하세요. 판단 API가 실패해도 무음 제한 시간이 지나면 미전송 문장이 전송될 수 있습니다.
-- **상태 표시:** [선택 기능인 상태 표시와 패널 강조](docs/configuration.md#optional-status-display)를 사용하세요.
+- **받아쓰기 모드** — [표시 설정](docs/configuration.md#optional-status-display)을 적용하면 macOS 메뉴 막대나 Herdr 탭 표시줄에 `🎙 AUTO` 또는 `🎙 SPACE`가 나타납니다. 받아쓰기를 끄면 표시가 사라집니다.
 
 상세 문서는 영어로 제공합니다. 다른 마이크나 Herdr 버전에서 사용한 결과는 [이슈](https://github.com/chung-song/vibe-herdr/issues/new)로 알려주세요. 개인 대화와 키는 제거한 뒤 공유하세요. 코드 기여는 [Contributing](CONTRIBUTING.md)을 참고하세요.
 

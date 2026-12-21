@@ -70,7 +70,7 @@ A Space press under 250 ms is treated as a regular space if the original pane re
 - **Names and vocabulary:** add recognition hints to [a glossary](examples/glossary.txt).
 - **Repeated misrecognitions:** save [explicit text corrections](docs/configuration.md#explicit-corrections).
 - **Hands-free mode:** configure [automatic dictation](docs/configuration.md#automatic-mode), tuned for Korean conversational turns. Unsent drafts can be submitted after a silence timeout even when its classifier fails.
-- **Status and accents:** enable [optional recording feedback](docs/configuration.md#optional-status-display).
+- **Mode indicator** — [Show the active mode](docs/configuration.md#optional-status-display) in the macOS menu bar or Herdr tab bar. It shows `🎙 AUTO` or `🎙 SPACE` and disappears when dictation is off.
 
 ## Help shape it
 

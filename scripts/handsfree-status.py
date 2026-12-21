@@ -9,16 +9,7 @@ SOCKET = Path(os.environ.get(
     "HANDSFREE_STATUS_SOCKET",
     str(Path(os.environ.get("HERDR_PLUGIN_STATE_DIR", Path.home() / ".local/state/herdr/plugins/ranolp.handsfree")) / "control.sock"),
 ))
-LABELS = {
-    "off": "voice off",
-    "preparing": "voice preparing",
-    "listening": "voice listening",
-    "speech": "voice detected",
-    "transcribing": "voice transcribing",
-    "checking": "voice checking",
-    "waiting": "voice waiting",
-    "error": "voice error",
-}
+
 
 def status_label(sock_path=SOCKET):
     try:
@@ -32,12 +23,14 @@ def status_label(sock_path=SOCKET):
                 if not chunk:
                     break
                 data += chunk
-        state = json.loads(data)["state"]
-        phase = state.get("dictation_phase", "preparing" if state.get("dictation") else "off")
-        mode = "space" if state.get("dictation_mode") == "space" else "auto"
-        return f"{mode} {LABELS.get(phase, 'voice unknown')}"
-    except (OSError, ValueError, KeyError, TypeError):
-        return "voice standby"
+        reply = json.loads(data)
+        state = reply["state"]
+        if reply.get("ok") and state.get("dictation") is True:
+            return {"auto": "🎙 AUTO", "space": "🎙 SPACE"}.get(state.get("dictation_mode"), "")
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        pass
+    return ""
+
 
 if __name__ == "__main__":
     print(status_label())

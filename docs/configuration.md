@@ -69,6 +69,60 @@ Corrections live in `corrections.tsv` and are reread for each transcript in both
 
 ## Optional status display
 
-[scripts/handsfree-status.py](../scripts/handsfree-status.py) reads the daemon socket and prints the current mode and phase. It does not open the microphone or make network requests. Configure your Herdr status bar separately if you want to use it.
+Both indicators show `🎙 AUTO` or `🎙 SPACE` while dictation is on. They hide when dictation is off or the daemon is unavailable. They read the local status socket once per second without opening the microphone or contacting a network service. They do not change how Space is captured.
+
+### macOS menu bar
+
+From the repository root, compile [HandsfreeMode.swift](../scripts/HandsfreeMode.swift) with the Xcode Command Line Tools and run it in a terminal.
+
+```sh
+mkdir -p "$HOME/.local/bin"
+swiftc -O scripts/HandsfreeMode.swift -o "$HOME/.local/bin/handsfree-mode"
+"$HOME/.local/bin/handsfree-mode"
+```
+
+Press Control+C to stop the indicator. To start it at login instead, stop the terminal copy and run the following once in your macOS desktop session.
+
+```sh
+mkdir -p "$HOME/Library/LaunchAgents"
+plist="$HOME/Library/LaunchAgents/local.vibe-herdr.mode.plist"
+cat > "$plist" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+  <key>Label</key><string>local.vibe-herdr.mode</string>
+  <key>ProgramArguments</key><array><string>$HOME/.local/bin/handsfree-mode</string></array>
+  <key>KeepAlive</key><true/>
+  <key>LimitLoadToSessionType</key><string>Aqua</string>
+</dict></plist>
+EOF
+launchctl bootstrap "gui/$(id -u)" "$plist"
+```
+
+To stop automatic startup, run the following.
+
+```sh
+plist="$HOME/Library/LaunchAgents/local.vibe-herdr.mode.plist"
+launchctl bootout "gui/$(id -u)" "$plist"
+rm "$plist"
+```
+
+### Herdr tab bar
+
+Install [handsfree-status.py](../scripts/handsfree-status.py) from the repository root. It requires Python 3.
+
+```sh
+mkdir -p "$HOME/.config/herdr"
+install -m 755 scripts/handsfree-status.py "$HOME/.config/herdr/handsfree-status.py"
+```
+
+In `~/.config/herdr/config.toml`, add this entry to the existing `[ui]` section’s `tab_bar_right` array. Keep any other entries. Reload Herdr’s configuration.
+
+```toml
+tab_bar_right = [
+  { type = "command", command = "~/.config/herdr/handsfree-status.py", interval_seconds = 1, timeout_seconds = 1 },
+]
+```
+
+Both helpers accept `HANDSFREE_STATUS_SOCKET` for a custom socket path. The Python helper also honors `HERDR_PLUGIN_STATE_DIR`.
 
 The optional pane accent is red during detected speech and orange during other active phases. Turning dictation off restores the existing theme. No status-bar modification is installed automatically.
