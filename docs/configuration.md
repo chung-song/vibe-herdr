@@ -32,7 +32,11 @@ Microphone, language, VAD, and model settings require a daemon restart. Both spe
 
 ## Space mode
 
-Hold unmodified Space in Ghostty to record, then release to transcribe and submit. This mode does not use TypeSafe Jev. See [setup and permissions](setup.md) for short taps, keyboard interception, and recording readiness.
+Hold unmodified Space in Ghostty to record. When you release it, the configured voice detector checks that recording independently. It requires at least three 32 ms frames of speech within a 160 ms window. If the recording passes, the recognizer receives the entire clip, including pauses. Otherwise, nothing is transcribed or sent.
+
+This check filters silence and isolated clicks. Very brief or quiet speech can be missed. If Silero is unavailable, the energy detector can mistake sustained noise for speech.
+
+This mode does not use TypeSafe Jev. See [setup and permissions](setup.md) for short taps, keyboard interception, and recording readiness.
 
 ## Automatic mode
 

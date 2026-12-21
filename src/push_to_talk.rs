@@ -119,10 +119,10 @@ struct Job {
     sample_rate: usize,
 }
 
-fn transcribe_and_deliver(stt: &stt::Stt, job: Job) -> Result<(), String> {
+fn transcribe_and_deliver(stt: &stt::Stt, detector: &mut vad::Vad, job: Job) -> Result<(), String> {
     let mut resampler = vad::Resampler::new(job.sample_rate);
     let audio = resampler.push(&job.samples);
-    if audio.len() < vad::SAMPLE_RATE / 4 {
+    if audio.len() < vad::SAMPLE_RATE / 4 || !detector.has_speech(&audio) {
         return Ok(());
     }
     let text = stt.transcribe(&audio).map_err(|e| e.to_string())?;
@@ -459,10 +459,22 @@ mod tests {
             samples,
             sample_rate: spec.sample_rate as usize,
         };
-        super::transcribe_and_deliver(&super::stt::Stt::for_session().unwrap(), job).unwrap();
+        let stt = super::stt::Stt::for_session().unwrap();
+        let mut detector = super::vad::Vad::new();
+        let quiet = || super::Job {
+            pane: "original-pane".into(),
+            samples: vec![0.0; 48_000 * 3],
+            sample_rate: 48_000,
+        };
+        super::transcribe_and_deliver(&stt, &mut detector, quiet()).unwrap();
+        assert!(!output.exists());
+        super::transcribe_and_deliver(&stt, &mut detector, job).unwrap();
         let delivered = std::fs::read_to_string(&output).unwrap();
         assert!(delivered.starts_with("original-pane|"));
         assert!(delivered.len() > "original-pane|".len());
+        std::fs::remove_file(&output).unwrap();
+        super::transcribe_and_deliver(&stt, &mut detector, quiet()).unwrap();
+        assert!(!output.exists());
         std::fs::remove_dir_all(dir).unwrap();
     }
 }
@@ -486,8 +498,9 @@ fn record_loop(shared: &Arc<Shared>, rx: mpsc::Receiver<KeyEvent>) -> Result<(),
     let (jobs_tx, jobs_rx) = mpsc::channel::<Job>();
     let jobs_shared = shared.clone();
     std::thread::spawn(move || {
+        let mut detector = vad::Vad::new();
         while let Ok(job) = jobs_rx.recv() {
-            if let Err(e) = transcribe_and_deliver(&stt, job) {
+            if let Err(e) = transcribe_and_deliver(&stt, &mut detector, job) {
                 eprintln!("push-to-talk transcription or delivery failed: {e}");
             }
             jobs_shared.pending.fetch_sub(1, Ordering::SeqCst);

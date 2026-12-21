@@ -93,6 +93,21 @@ impl Vad {
         }
     }
 
+    /// Each key press is independent. Require 96 ms of voice within 160 ms
+    /// so isolated clicks cannot accumulate over a long, otherwise quiet hold.
+    /// Do not split or trim the clip: key-up still defines its end.
+    pub fn has_speech(&mut self, samples: &[f32]) -> bool {
+        self.reset();
+        let mut recent = 0u8;
+        for frame in samples.chunks_exact(FRAME) {
+            recent = ((recent << 1) | u8::from(self.is_voiced(frame))) & 0b1_1111;
+            if recent.count_ones() >= 3 {
+                return true;
+            }
+        }
+        false
+    }
+
     fn push_frame(&mut self, frame: Vec<f32>) -> Option<Vec<f32>> {
         let voiced = self.is_voiced(&frame);
 
@@ -195,6 +210,30 @@ mod tests {
             speech_ms: 0,
             silence_ms: 0,
         }
+    }
+
+    #[test]
+    fn space_rejects_silence_low_noise_and_scattered_clicks() {
+        let mut vad = energy_vad();
+        vad.min_speech_rms = 0.04;
+        assert!(!vad.has_speech(&vec![0.0; FRAME * 200]));
+        let mut noise = vec![0.02; FRAME * 200];
+        for i in (0..200).step_by(10) {
+            noise[i * FRAME..(i + 2) * FRAME].fill(0.3);
+        }
+        assert!(!vad.has_speech(&noise));
+    }
+
+    #[test]
+    fn space_preserves_short_speech_after_pause_but_not_across_presses() {
+        let mut vad = energy_vad();
+        let mut clip = vec![0.0; FRAME * 40];
+        for i in [35, 37, 39] {
+            clip[i * FRAME..(i + 1) * FRAME].fill(0.08);
+        }
+        assert!(vad.has_speech(&clip));
+        assert!(!vad.has_speech(&clip[36 * FRAME..]));
+        assert!(!vad.has_speech(&vec![0.0; FRAME * 20]));
     }
 
     /// Each drain hands over only what is new, and the pieces plus the tail left
